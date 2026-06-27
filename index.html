@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blanca Flor — CRM Inmobiliaria</title>
+  <meta name="description" content="CRM Blanca Flor — Sistema de gestión para agencias inmobiliarias. Propiedades, agentes, visitas, finanzas y pipeline de ventas." />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- SheetJS (Excel export) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     SIDEBAR
+════════════════════════════════════════════ -->
+<aside class="sidebar" id="sidebar">
+  <!-- Logo -->
+  <div class="sidebar-logo">
+    <div class="logo-icon">🌸</div>
+    <div class="logo-text">
+      <strong>Blanca Flor</strong>
+      <span>Panel Administrativo</span>
+    </div>
+  </div>
+
+  <!-- Workspace -->
+  <div class="sidebar-workspace">
+    <div class="sidebar-workspace-info">
+      <strong>Blanca Flor</strong>
+      <span>Inmobiliaria · Plan Profesional</span>
+    </div>
+    <span class="sidebar-workspace-chevron">⌄</span>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Principal</div>
+
+    <div class="nav-item active" id="nav-dashboard" onclick="navigate('dashboard')">
+      <span class="nav-icon">📊</span>
+      <span>Dashboard</span>
+    </div>
+    <div class="nav-item" id="nav-propiedades" onclick="navigate('propiedades')">
+      <span class="nav-icon">🏠</span>
+      <span>Propiedades</span>
+      <span class="nav-badge green" id="badge-propiedades">12</span>
+    </div>
+    <div class="nav-item" id="nav-visitas" onclick="navigate('visitas')">
+      <span class="nav-icon">📅</span>
+      <span>Visitas</span>
+    </div>
+
+    <div class="nav-section-label">Gestión</div>
+
+    <div class="nav-item" id="nav-agentes" onclick="navigate('agentes')">
+      <span class="nav-icon">👥</span>
+      <span>Agentes</span>
+    </div>
+    <div class="nav-item" id="nav-finanzas" onclick="navigate('finanzas')">
+      <span class="nav-icon">💰</span>
+      <span>Finanzas</span>
+      <span class="nav-badge amber" id="badge-finanzas">3</span>
+    </div>
+    <div class="nav-item" id="nav-reportes" onclick="navigate('reportes')">
+      <span class="nav-icon">📈</span>
+      <span>Reportes</span>
+    </div>
+
+    <div class="nav-section-label">Sistema</div>
+    <div class="nav-item">
+      <span class="nav-icon">⚙️</span>
+      <span>Configuración</span>
+    </div>
+  </nav>
+
+  <!-- User Footer -->
+  <div class="sidebar-footer">
+    <div class="sidebar-user">
+      <div class="user-avatar">BF</div>
+      <div class="user-info">
+        <strong>Blanca Flor</strong>
+        <span>admin@blancaflor.es</span>
+      </div>
+      <span class="user-chevron">⌄</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════════════════
+     MAIN WRAPPER
+════════════════════════════════════════════ -->
+<div class="main-wrapper">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="global-search" placeholder="Buscar propiedades, agentes, clientes…" />
+      <span class="search-shortcut">Ctrl K</span>
+    </div>
+
+    <div class="header-actions">
+      <div class="header-date" id="header-date"></div>
+      <div class="header-btn" title="Exportar Excel" onclick="exportExcel()" style="font-size:14px;">📊</div>
+      <div class="header-btn" title="Notificaciones">
+        🔔
+        <span class="notif-dot"></span>
+      </div>
+      <div class="header-btn" title="Exportar PDF" onclick="exportPDF()">📄</div>
+      <div class="header-profile">
+        <div class="profile-avatar">BF</div>
+        <div class="profile-info">
+          <strong>Blanca Flor</strong>
+          <span>Administradora</span>
+        </div>
+        <span>⌄</span>
+      </div>
+      <button class="btn-primary" id="btn-nueva-accion" onclick="handleNewAction()">
+        + Nueva acción
+      </button>
+    </div>
+  </header>
+
+  <!-- Page Content -->
+  <main class="page-content" id="page-content">
+
+    <!-- ════════════════════════════════════
+         MODULE: DASHBOARD
+    ════════════════════════════════════ -->
+    <div class="module active" id="module-dashboard">
+      <div class="page-header" style="display:flex; align-items:flex-start; justify-content:space-between;">
+        <div>
+          <h1>Dashboard</h1>
+          <p id="dashboard-welcome">Buenos días — Comienza el día revisando los KPIs.</p>
+        </div>
+        <button class="btn-primary" onclick="openModal('modal-nueva-propiedad')">+ Nueva propiedad</button>
+      </div>
+
+      <!-- Urgent notice if pending signatures -->
+      <div class="notice amber" id="urgent-notice" style="display:none;">
+        <span class="notice-icon">⚠️</span>
+        <div class="notice-text">
+          <strong>Acción inmediata requerida</strong>
+          Hay <span id="urgent-count">0</span> firma(s) pendientes. Contacta con el notario asignado hoy mismo.
+        </div>
+      </div>
+
+      <!-- 6 KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon-row">
+            <div class="kpi-icon green">🏠</div>
+            <div class="kpi-delta up">↑ 8%</div>
+          </div>
+          <div class="kpi-value" id="kpi-activas">12</div>
+          <div class="kpi-label">Propiedades activas</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon-row">
+            <div class="kpi-icon blue">📅</div>
+            <div class="kpi-delta up">↑ 15%</div>
+          </div>
+          <div class="kpi-value" id="kpi-visitas">8</div>
+          <div class="kpi-label">Visitas esta semana</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon-row">
+            <div class="kpi-icon purple">📋</div>
+            <div class="kpi-delta neutral">= 0%</div>
+          </div>
+          <div class="kpi-value" id="kpi-ofertas">3</div>
+          <div class="kpi-label">Ofertas en curso</div>
+        </div>
+
+        <div class="kpi-card urgent" id="kpi-card-firmas">
+          <div class="kpi-icon-row">
+            <div class="kpi-icon amber">✍️</div>
+            <div class="kpi-delta down" id="kpi-firmas-delta">⚠️ Urgente</div>
+          </div>
+          <div class="kpi-value" id="kpi-firmas">2</div>
+          <div class="kpi-label">Firmas pendientes</div>
+          <div class="kpi-urgent-label">⚠️ Requiere atención inmediata</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon-row">
+            <div class="kpi-icon green">🤝</div>
+            <div class="kpi-delta up">↑ 12%</div>
+          </div>
+          <div class="kpi-value" id="kpi-ventas">5</div>
+          <div class="kpi-label">Ventas del mes</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon-row">
+            <div class="kpi-icon cyan">💶</div>
+            <div class="kpi-delta up">↑ 9%</div>
+          </div>
+          <div class="kpi-value" id="kpi-comisiones">€28.4K</div>
+          <div class="kpi-label">Comisiones generadas</div>
+        </div>
+      </div>
+
+      <!-- Pipeline Stages -->
+      <div class="pipeline-row">
+        <div class="pipeline-stage">
+          <div class="stage-header">
+            <div class="stage-dot blue"></div>
+            <div class="stage-name">Captado</div>
+            <div class="stage-count blue" id="stage-captado-count">4</div>
+          </div>
+          <div class="stage-value" id="stage-captado-val">€1.24M</div>
+          <div class="stage-subtext">Valor en captación</div>
+          <div class="stage-bar"><div class="stage-bar-fill blue" id="bar-captado" style="width:35%"></div></div>
+        </div>
+
+        <div class="pipeline-stage">
+          <div class="stage-header">
+            <div class="stage-dot amber"></div>
+            <div class="stage-name">En visitas</div>
+            <div class="stage-count amber" id="stage-visitas-count">4</div>
+          </div>
+          <div class="stage-value" id="stage-visitas-val">€980K</div>
+          <div class="stage-subtext">Valor en proceso</div>
+          <div class="stage-bar"><div class="stage-bar-fill amber" id="bar-visitas" style="width:35%"></div></div>
+        </div>
+
+        <div class="pipeline-stage">
+          <div class="stage-header">
+            <div class="stage-dot purple"></div>
+            <div class="stage-name">Con oferta</div>
+            <div class="stage-count purple" id="stage-oferta-count">3</div>
+          </div>
+          <div class="stage-value" id="stage-oferta-val">€720K</div>
+          <div class="stage-subtext">Ofertas activas</div>
+          <div class="stage-bar"><div class="stage-bar-fill purple" id="bar-oferta" style="width:26%"></div></div>
+        </div>
+
+        <div class="pipeline-stage">
+          <div class="stage-header">
+            <div class="stage-dot green"></div>
+            <div class="stage-name">Vendido</div>
+            <div class="stage-count green" id="stage-vendido-count">1</div>
+          </div>
+          <div class="stage-value" id="stage-vendido-val">€245K</div>
+          <div class="stage-subtext">Cerrado este mes</div>
+          <div class="stage-bar"><div class="stage-bar-fill green" id="bar-vendido" style="width:9%"></div></div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="charts-grid">
+        <!-- Monthly Performance Chart -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Rendimiento mensual</div>
+              <div class="card-subtitle">Ventas e ingresos por mes · 2025</div>
+            </div>
+            <div class="card-actions">
+              <button class="filter-btn" style="font-size:12px; padding:5px 10px;">⇅ Ordenar</button>
+              <button class="filter-btn" style="font-size:12px; padding:5px 10px;">⚙ Filtro</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <canvas id="chart-performance" height="220"></canvas>
+          </div>
+        </div>
+
+        <!-- Recent activity / Stalled properties -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Propiedades estancadas</div>
+              <div class="card-subtitle">Sin movimiento &gt;15 días</div>
+            </div>
+            <span style="font-size:12px; color:var(--red); font-weight:600; cursor:pointer;" onclick="navigate('propiedades')">Ver todas →</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div id="stalled-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent visits + Agent mini-ranking -->
+      <div class="two-col">
+        <!-- Recent Visits -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Últimas visitas</div>
+              <div class="card-subtitle">Actividad reciente</div>
+            </div>
+            <span style="font-size:12px; color:var(--primary-dark); font-weight:600; cursor:pointer;" onclick="navigate('visitas')">Ver todas →</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <table class="data-table" id="dashboard-visits-table">
+              <thead>
+                <tr>
+                  <th>Propiedad</th>
+                  <th>Cliente</th>
+                  <th>Fecha</th>
+                  <th>Resultado</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-visits-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Agent Mini Ranking -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Ranking de agentes</div>
+              <div class="card-subtitle">Por ventas este mes</div>
+            </div>
+            <span style="font-size:12px; color:var(--primary-dark); font-weight:600; cursor:pointer;" onclick="navigate('agentes')">Ver detalle →</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <table class="data-table" id="dashboard-agents-table">
+              <thead>
+                <tr>
+                  <th>Rk.</th>
+                  <th>Agente</th>
+                  <th>Ventas</th>
+                  <th>Comisión</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-agents-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div><!-- /module-dashboard -->
+
+
+    <!-- ════════════════════════════════════
+         MODULE: PROPIEDADES
+    ════════════════════════════════════ -->
+    <div class="module" id="module-propiedades">
+      <div class="page-header" style="display:flex; align-items:flex-start; justify-content:space-between;">
+        <div>
+          <h1>Propiedades</h1>
+          <p>Gestiona el inventario y pipeline de todas las propiedades</p>
+        </div>
+        <button class="btn-primary" onclick="openModal('modal-nueva-propiedad')">+ Nueva propiedad</button>
+      </div>
+
+      <!-- Quick stage filter pills -->
+      <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; align-items:center;">
+        <span style="font-size:12px; font-weight:600; color:var(--text-muted); margin-right:4px;">Etapa:</span>
+        <button class="filter-btn active" id="pill-todos" onclick="setPillaEtapa('')">🏠 Todos</button>
+        <button class="filter-btn" id="pill-captado" onclick="setPillaEtapa('Captado')" style="border-color:var(--blue); color:var(--blue-dark);">● Captado</button>
+        <button class="filter-btn" id="pill-visitas" onclick="setPillaEtapa('En visitas')" style="border-color:var(--amber); color:var(--amber-dark);">● En visitas</button>
+        <button class="filter-btn" id="pill-oferta" onclick="setPillaEtapa('Con oferta')" style="border-color:var(--purple); color:var(--purple-dark);">● Con oferta</button>
+        <button class="filter-btn" id="pill-vendido" onclick="setPillaEtapa('Vendido')" style="border-color:var(--primary); color:var(--primary-dark);">● Vendido</button>
+        <span style="margin-left:auto;">
+          <button class="action-btn edit" onclick="exportExcel('propiedades')">📊 Exportar Excel</button>
+        </span>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar">
+        <input type="text" class="search-input" id="prop-search" placeholder="🔍 Buscar por dirección, zona…" oninput="renderPropertiesTable()" />
+        <select class="filter-select" id="prop-filter-estado" onchange="renderPropertiesTable()">
+          <option value="">Todos los estados</option>
+          <option value="Captado">Captado</option>
+          <option value="En visitas">En visitas</option>
+          <option value="Con oferta">Con oferta</option>
+          <option value="Vendido">Vendido</option>
+        </select>
+        <select class="filter-select" id="prop-filter-agente" onchange="renderPropertiesTable()">
+          <option value="">Todos los agentes</option>
+        </select>
+        <select class="filter-select" id="prop-filter-zona" onchange="renderPropertiesTable()">
+          <option value="">Todas las zonas</option>
+        </select>
+        <button class="filter-btn" id="btn-filter-stalled" onclick="toggleStalledFilter()">⚠️ Solo estancadas</button>
+      </div>
+
+      <!-- Property Table -->
+      <div class="card">
+        <div class="card-body" style="padding:0;">
+          <table class="data-table" id="props-table">
+            <thead>
+              <tr>
+                <th>Propiedad</th>
+                <th>Estado</th>
+                <th>Agente</th>
+                <th>Precio captación</th>
+                <th>Días en estado</th>
+                <th>Zona</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="props-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /module-propiedades -->
+
+
+    <!-- ════════════════════════════════════
+         MODULE: VISITAS
+    ════════════════════════════════════ -->
+    <div class="module" id="module-visitas">
+      <div class="page-header" style="display:flex; align-items:flex-start; justify-content:space-between;">
+        <div>
+          <h1>Registro de Visitas</h1>
+          <p>Historial completo de visitas a propiedades</p>
+        </div>
+        <button class="btn-primary" onclick="openModal('modal-nueva-visita')">+ Registrar visita</button>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" class="search-input" id="visit-search" placeholder="🔍 Buscar por cliente, propiedad…" oninput="renderVisitsTable()" />
+        <select class="filter-select" id="visit-filter-resultado" onchange="renderVisitsTable()">
+          <option value="">Todos los resultados</option>
+          <option value="Interesado">Interesado</option>
+          <option value="Sin interés">Sin interés</option>
+          <option value="Segunda visita">Segunda visita</option>
+        </select>
+        <select class="filter-select" id="visit-filter-agente" onchange="renderVisitsTable()">
+          <option value="">Todos los agentes</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <div class="card-body" style="padding:0;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad</th>
+                <th>Cliente</th>
+                <th>Agente</th>
+                <th>Fecha</th>
+                <th>Resultado</th>
+                <th>Notas</th>
+              </tr>
+            </thead>
+            <tbody id="visits-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /module-visitas -->
+
+
+    <!-- ════════════════════════════════════
+         MODULE: AGENTES
+    ════════════════════════════════════ -->
+    <div class="module" id="module-agentes">
+      <div class="page-header">
+        <h1>Agentes</h1>
+        <p>Rendimiento, ranking y métricas del equipo comercial</p>
+      </div>
+
+      <!-- Stalled agent notice -->
+      <div class="notice amber" id="agent-notice" style="display:none;">
+        <span class="notice-icon">⚠️</span>
+        <div class="notice-text">
+          <strong>Agente con baja actividad detectado</strong>
+          <span id="agent-notice-text"></span> — Sin actividad registrada en las últimas 2 semanas.
+        </div>
+      </div>
+
+      <!-- Agent Cards -->
+      <div class="agents-grid" id="agents-grid"></div>
+
+      <!-- Two tables: Ranking ventas + Ranking comisiones -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🏆 Ranking de ventas</div>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <table class="data-table">
+              <thead>
+                <tr><th>Rk.</th><th>Agente</th><th>Ventas</th><th>Captaciones</th><th>Visitas</th></tr>
+              </thead>
+              <tbody id="ranking-ventas-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">💶 Ranking de comisiones</div>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <table class="data-table">
+              <thead>
+                <tr><th>Rk.</th><th>Agente</th><th>Comisión total</th><th>% del total</th></tr>
+              </thead>
+              <tbody id="ranking-comisiones-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Radar Charts -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📡 Análisis por dimensiones</div>
+          <div class="card-subtitle">Captaciones · Visitas · Ofertas · Cierres</div>
+        </div>
+        <div class="card-body">
+          <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:24px;" id="radar-grid"></div>
+        </div>
+      </div>
+    </div><!-- /module-agentes -->
+
+
+    <!-- ════════════════════════════════════
+         MODULE: FINANZAS
+    ════════════════════════════════════ -->
+    <div class="module" id="module-finanzas">
+      <div class="page-header">
+        <h1>Finanzas</h1>
+        <p>Control de comisiones, márgenes e ingresos vs gastos</p>
+      </div>
+
+      <!-- Finance KPI row -->
+      <div class="three-col">
+        <div class="card" style="padding:20px;">
+          <div class="kpi-icon-row">
+            <div class="kpi-icon green">💶</div>
+            <div class="kpi-delta up">↑ 9%</div>
+          </div>
+          <div class="kpi-value" id="fin-ingresos">€142,500</div>
+          <div class="kpi-label">Ingresos del mes</div>
+        </div>
+        <div class="card" style="padding:20px;">
+          <div class="kpi-icon-row">
+            <div class="kpi-icon red">📉</div>
+            <div class="kpi-delta down">↑ 4%</div>
+          </div>
+          <div class="kpi-value" id="fin-gastos">€112,300</div>
+          <div class="kpi-label">Gastos del mes</div>
+        </div>
+        <div class="card" style="padding:20px;">
+          <div class="kpi-icon-row">
+            <div class="kpi-icon cyan">📊</div>
+          </div>
+          <div class="kpi-value" id="fin-margen-val">21.2%</div>
+          <div class="kpi-label">Margen neto</div>
+          <div class="margin-indicator ok" id="margin-indicator" style="margin-top:10px; padding:8px 12px;">
+            <span class="margin-value" id="margin-pct" style="font-size:20px;">21.2%</span>
+            <div>
+              <div class="margin-label">✅ Margen saludable</div>
+              <div style="font-size:11px; margin-top:2px; opacity:0.8;">Mínimo recomendado: 18%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Revenue vs Expenses chart + Commission table -->
+      <div class="finance-grid">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📊 Ingresos vs Gastos</div>
+            <div class="card-subtitle">Evolución mensual 2025</div>
+          </div>
+          <div class="card-body">
+            <canvas id="chart-finanzas" height="240"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 Desglose de gastos</div>
+            <div class="card-subtitle">Operaciones con gastos extraordinarios</div>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <table class="data-table">
+              <thead>
+                <tr><th>Concepto</th><th>Importe</th><th>Estado</th></tr>
+              </thead>
+              <tbody id="gastos-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Commissions Table -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">💳 Comisiones pendientes de pago</div>
+            <div class="card-subtitle">Revisión semanal — cada viernes</div>
+          </div>
+          <button class="btn-primary" style="font-size:12px; padding:7px 14px;" onclick="openModal('modal-pagar-comision')">Registrar pago</button>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <table class="data-table">
+            <thead>
+              <tr><th>Agente</th><th>Propiedad</th><th>Venta</th><th>Comisión</th><th>Estado</th><th>Acción</th></tr>
+            </thead>
+            <tbody id="comisiones-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /module-finanzas -->
+
+
+    <!-- ════════════════════════════════════
+         MODULE: REPORTES
+    ════════════════════════════════════ -->
+    <div class="module" id="module-reportes">
+      <div class="page-header" style="display:flex; align-items:flex-start; justify-content:space-between;">
+        <div>
+          <h1>Reportes Mensuales</h1>
+          <p>Exporta y archiva el resumen de KPIs — el último día de cada mes</p>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn-secondary" onclick="exportExcel('reporte')">📊 Exportar Excel</button>
+          <button class="btn-secondary" onclick="exportPDF()">📄 Exportar PDF</button>
+          <button class="btn-primary" onclick="archivarMesActual()">💾 Archivar reporte</button>
+        </div>
+      </div>
+
+      <div class="notice green">
+        <span class="notice-icon">💡</span>
+        <div class="notice-text">
+          <strong>Consejo operativo</strong>
+          Con 3 meses acumulados ya tienes tendencias claras para decisiones de contratación o cartera.
+        </div>
+      </div>
+
+      <!-- Report Summary -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 Resumen ejecutivo — Junio 2025</div>
+          </div>
+          <div class="card-body">
+            <div class="info-row"><span>Propiedades activas</span><span id="rep-activas">12</span></div>
+            <div class="info-row"><span>Visitas realizadas</span><span id="rep-visitas">34</span></div>
+            <div class="info-row"><span>Ofertas presentadas</span><span id="rep-ofertas">8</span></div>
+            <div class="info-row"><span>Ventas cerradas</span><span id="rep-ventas">5</span></div>
+            <div class="info-row"><span>Ingresos totales</span><span id="rep-ingresos">€142,500</span></div>
+            <div class="info-row"><span>Gastos totales</span><span id="rep-gastos">€112,300</span></div>
+            <div class="info-row"><span>Margen neto</span><span style="color:var(--primary-dark); font-weight:700;" id="rep-margen">21.2%</span></div>
+            <div class="info-row"><span>Comisiones pagadas</span><span id="rep-comisiones">€28,400</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📦 Archivo de reportes</div>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <table class="data-table">
+              <thead><tr><th>Mes</th><th>Ventas</th><th>Margen</th><th>Acción</th></tr></thead>
+              <tbody id="reportes-archivo-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📈 Tendencia trimestral</div>
+          <div class="card-subtitle">Evolución de ventas y márgenes (últimos 6 meses)</div>
+        </div>
+        <div class="card-body">
+          <canvas id="chart-tendencia" height="200"></canvas>
+        </div>
+      </div>
+    </div><!-- /module-reportes -->
+
+  </main><!-- /page-content -->
+</div><!-- /main-wrapper -->
+
+
+<!-- ═══════════════════════════════════════════
+     MODALS
+════════════════════════════════════════════ -->
+
+<!-- Modal: Nueva Propiedad -->
+<div class="modal-overlay" id="modal-nueva-propiedad">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🏠 Nueva propiedad</span>
+      <span class="modal-close" onclick="closeModal('modal-nueva-propiedad')">✕</span>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label class="form-label">Dirección *</label>
+          <input type="text" class="form-input" id="np-direccion" placeholder="Calle Mayor 45, 3º Izq" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipo de inmueble *</label>
+          <select class="form-select" id="np-tipo">
+            <option value="">Seleccionar…</option>
+            <option>Piso</option>
+            <option>Casa</option>
+            <option>Ático</option>
+            <option>Chalet</option>
+            <option>Local comercial</option>
+            <option>Garaje</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Zona *</label>
+          <select class="form-select" id="np-zona">
+            <option value="">Seleccionar…</option>
+            <option>Centro</option>
+            <option>Norte</option>
+            <option>Sur</option>
+            <option>Este</option>
+            <option>Oeste</option>
+            <option>Extrarradio</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Precio de captación (€) *</label>
+          <input type="number" class="form-input" id="np-precio" placeholder="250000" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Agente asignado *</label>
+          <select class="form-select" id="np-agente">
+            <option value="">Seleccionar agente…</option>
+          </select>
+        </div>
+        <div class="form-group full-width">
+          <label class="form-label">Notas adicionales</label>
+          <textarea class="form-textarea" id="np-notas" placeholder="Descripción, características especiales…"></textarea>
+        </div>
+      </div>
+      <div class="notice amber" style="margin-top:12px; margin-bottom:0;">
+        <span class="notice-icon">ℹ️</span>
+        <div class="notice-text">Estado inicial siempre: <strong>Captado</strong>. El agente gestiona el avance.</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('modal-nueva-propiedad')">Cancelar</button>
+      <button class="btn-primary" onclick="saveNewProperty()">💾 Guardar propiedad</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Nueva Visita -->
+<div class="modal-overlay" id="modal-nueva-visita">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">📅 Registrar visita</span>
+      <span class="modal-close" onclick="closeModal('modal-nueva-visita')">✕</span>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label class="form-label">Propiedad *</label>
+          <select class="form-select" id="nv-propiedad"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha de visita *</label>
+          <input type="date" class="form-input" id="nv-fecha" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Agente que atiende *</label>
+          <select class="form-select" id="nv-agente"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nombre del cliente *</label>
+          <input type="text" class="form-input" id="nv-cliente" placeholder="Juan García López" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Resultado *</label>
+          <select class="form-select" id="nv-resultado">
+            <option value="">Seleccionar resultado…</option>
+            <option>Interesado</option>
+            <option>Sin interés</option>
+            <option>Segunda visita</option>
+          </select>
+        </div>
+        <div class="form-group full-width">
+          <label class="form-label">Notas / Observaciones</label>
+          <textarea class="form-textarea" id="nv-notas" placeholder="Comentarios del cliente, puntos de interés…"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('modal-nueva-visita')">Cancelar</button>
+      <button class="btn-primary" onclick="saveNewVisit()">✅ Registrar visita</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Cerrar Venta -->
+<div class="modal-overlay" id="modal-cerrar-venta">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🤝 Registrar cierre de venta</span>
+      <span class="modal-close" onclick="closeModal('modal-cerrar-venta')">✕</span>
+    </div>
+    <div class="modal-body">
+      <div class="notice red" style="margin-bottom:16px;">
+        <span class="notice-icon">⚠️</span>
+        <div class="notice-text"><strong>Nunca cierres una venta sin registrar los gastos</strong> — distorsiona el beneficio real.</div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label class="form-label">Propiedad *</label>
+          <select class="form-select" id="cv-propiedad"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Precio final de venta (€) *</label>
+          <input type="number" class="form-input" id="cv-precio" placeholder="245000" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha de firma *</label>
+          <input type="date" class="form-input" id="cv-fecha" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notario asignado</label>
+          <input type="text" class="form-input" id="cv-notario" placeholder="Notaría Pérez & Asociados" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gasto perito (€)</label>
+          <input type="number" class="form-input" id="cv-perito" placeholder="0" value="0" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gasto gestoría (€)</label>
+          <input type="number" class="form-input" id="cv-gestoria" placeholder="0" value="0" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gasto notaría (€)</label>
+          <input type="number" class="form-input" id="cv-notaria" placeholder="0" value="0" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Otros gastos (€)</label>
+          <input type="number" class="form-input" id="cv-otros" placeholder="0" value="0" />
+        </div>
+      </div>
+      <!-- Calculated results preview -->
+      <div style="background:var(--surface-2); border-radius:var(--radius-sm); padding:14px; margin-top:12px;">
+        <div class="info-row"><span>Precio de captación</span><span id="cv-captacion-preview">—</span></div>
+        <div class="info-row"><span>Total gastos</span><span id="cv-gastos-preview" style="color:var(--red-dark);">—</span></div>
+        <div class="info-row"><span>Margen neto estimado</span><span id="cv-margen-preview" style="color:var(--primary-dark); font-weight:800;">—</span></div>
+        <div class="info-row"><span>Comisión agente (3%)</span><span id="cv-comision-preview" style="color:var(--purple-dark); font-weight:700;">—</span></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('modal-cerrar-venta')">Cancelar</button>
+      <button class="btn-primary" onclick="saveSale()">🤝 Confirmar venta</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Editar Estado Propiedad -->
+<div class="modal-overlay" id="modal-editar-estado">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <span class="modal-title">✏️ Cambiar estado</span>
+      <span class="modal-close" onclick="closeModal('modal-editar-estado')">✕</span>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13.5px; color:var(--text-secondary); margin-bottom:16px;">Propiedad: <strong id="edit-prop-name">—</strong></p>
+      <div class="form-group">
+        <label class="form-label">Nuevo estado</label>
+        <select class="form-select" id="edit-estado">
+          <option value="Captado">Captado</option>
+          <option value="En visitas">En visitas</option>
+          <option value="Con oferta">Con oferta</option>
+          <option value="Vendido">Vendido</option>
+        </select>
+      </div>
+      <input type="hidden" id="edit-prop-id" />
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('modal-editar-estado')">Cancelar</button>
+      <button class="btn-primary" onclick="saveEstadoChange()">Guardar cambio</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Pagar Comisión -->
+<div class="modal-overlay" id="modal-pagar-comision">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <span class="modal-title">💳 Registrar pago de comisión</span>
+      <span class="modal-close" onclick="closeModal('modal-pagar-comision')">✕</span>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Agente</label>
+        <select class="form-select" id="pc-agente"></select>
+      </div>
+      <div class="form-group" style="margin-top:12px;">
+        <label class="form-label">Importe (€)</label>
+        <input type="number" class="form-input" id="pc-importe" placeholder="0" />
+      </div>
+      <div class="form-group" style="margin-top:12px;">
+        <label class="form-label">Fecha de pago</label>
+        <input type="date" class="form-input" id="pc-fecha" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('modal-pagar-comision')">Cancelar</button>
+      <button class="btn-primary" onclick="saveComisionPago()">✅ Confirmar pago</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
